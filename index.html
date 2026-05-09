@@ -1,0 +1,2063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Junior + Senior — Student Planner</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #161a22;
+    --panel-2: #1d222c;
+    --border: #262d3a;
+    --text: #e6e9ef;
+    --muted: #8a93a6;
+    --accent: #6ea8ff;
+    --accent-2: #8b6eff;
+    --green: #4ade80;
+    --yellow: #fbbf24;
+    --red: #f87171;
+    --pink: #f472b6;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  button {
+    font: inherit; color: inherit;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  button:hover { background: #252b38; }
+  button.primary {
+    background: var(--accent); color: #0a0d12; border-color: var(--accent);
+    font-weight: 600;
+  }
+  button.primary:hover { filter: brightness(1.05); }
+  button.danger { color: var(--red); }
+  button.ghost { background: transparent; }
+  input, select, textarea {
+    font: inherit; color: inherit;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    padding: 6px 10px;
+    border-radius: 8px;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none; border-color: var(--accent);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+  label { font-size: 12px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .layout {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    min-height: 100vh;
+  }
+  nav.side {
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    padding: 18px 12px;
+    position: sticky; top: 0; height: 100vh; overflow: auto;
+  }
+  nav.side h1 {
+    font-size: 16px; margin: 0 0 4px 8px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  nav.side .sub { font-size: 11px; color: var(--muted); margin: 0 0 18px 8px; }
+  nav.side a.tab {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 8px;
+    color: var(--text); font-size: 13px;
+    margin-bottom: 2px; cursor: pointer;
+  }
+  nav.side a.tab:hover { background: var(--panel-2); }
+  nav.side a.tab.active { background: var(--panel-2); color: var(--accent); }
+  nav.side a.tab .icon { width: 18px; text-align: center; }
+  nav.side .footer {
+    position: absolute; bottom: 16px; left: 12px; right: 12px;
+    font-size: 11px; color: var(--muted);
+  }
+  main {
+    padding: 28px 32px 80px;
+    max-width: 1200px;
+  }
+  .view { display: none; }
+  .view.active { display: block; }
+  h2.view-title { margin: 0 0 4px; font-size: 22px; }
+  .view-sub { color: var(--muted); margin: 0 0 24px; }
+
+  .grid { display: grid; gap: 16px; }
+  .grid.cols-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .grid.cols-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .grid.cols-4 { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.side { position: static; height: auto; display: flex; flex-wrap: wrap; gap: 4px; }
+    nav.side .footer { position: static; margin-top: 12px; }
+    .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .card h3 {
+    margin: 0 0 12px;
+    font-size: 14px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .stat .num { font-size: 28px; font-weight: 700; }
+  .stat .lbl { font-size: 12px; color: var(--muted); }
+
+  .row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .row:last-child { border-bottom: none; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .meta { font-size: 12px; color: var(--muted); }
+  .row .title { font-weight: 500; }
+  .row.done .title { text-decoration: line-through; color: var(--muted); }
+
+  .pill {
+    display: inline-block; padding: 2px 8px;
+    border-radius: 999px; font-size: 11px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.high { color: var(--red); border-color: #5a2730; }
+  .pill.med { color: var(--yellow); border-color: #5a4a1a; }
+  .pill.low { color: var(--green); border-color: #1f4a2c; }
+  .pill.subj { color: var(--accent); border-color: #1f3a5a; }
+  .pill.due-soon { color: var(--yellow); }
+  .pill.overdue { color: var(--red); }
+  .pill.tag { color: var(--pink); border-color: #5a2748; }
+
+  .form-row { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-bottom: 10px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .progress {
+    height: 8px; background: var(--panel-2); border-radius: 999px; overflow: hidden;
+  }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .schedule-grid {
+    display: grid; grid-template-columns: 60px repeat(7, 1fr);
+    border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
+  }
+  .schedule-grid .cell {
+    border-top: 1px solid var(--border);
+    border-left: 1px solid var(--border);
+    padding: 6px 4px;
+    min-height: 40px;
+    font-size: 11px;
+    position: relative;
+  }
+  .schedule-grid .cell.head {
+    background: var(--panel);
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10px;
+    padding: 8px 4px;
+  }
+  .schedule-grid .cell.time {
+    background: var(--panel);
+    color: var(--muted);
+  }
+  .block {
+    background: var(--panel-2);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+    padding: 4px 6px;
+    margin-bottom: 2px;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .block.subject { border-left-color: var(--accent); }
+  .block.wrestling { border-left-color: var(--red); background: #2a1a1f; }
+  .block.club { border-left-color: var(--pink); background: #2a1a26; }
+  .block.study { border-left-color: var(--green); background: #1a2a1f; }
+  .block.other { border-left-color: var(--yellow); }
+
+  .timeline {
+    position: relative;
+    padding-left: 28px;
+  }
+  .timeline::before {
+    content: ''; position: absolute; left: 8px; top: 6px; bottom: 6px;
+    width: 2px; background: var(--border);
+  }
+  .milestone {
+    position: relative; margin-bottom: 16px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px 14px;
+  }
+  .milestone::before {
+    content: ''; position: absolute; left: -24px; top: 16px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--accent); border: 3px solid var(--bg);
+  }
+  .milestone.done::before { background: var(--green); }
+  .milestone.soon::before { background: var(--yellow); }
+  .milestone .when { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .milestone .what { font-weight: 500; margin-top: 2px; }
+  .milestone .desc { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .empty {
+    text-align: center; padding: 24px; color: var(--muted);
+    border: 1px dashed var(--border); border-radius: var(--radius);
+  }
+
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: none; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px;
+    width: 100%; max-width: 520px; max-height: 90vh; overflow: auto;
+  }
+  .modal h3 { margin: 0 0 14px; }
+
+  .checkbox {
+    appearance: none;
+    width: 18px; height: 18px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--panel-2);
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .checkbox:checked {
+    background: var(--accent); border-color: var(--accent);
+  }
+  .checkbox:checked::after {
+    content: '✓'; color: #0a0d12; font-size: 13px; font-weight: 700;
+  }
+  .toolbar {
+    display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .toolbar .grow { flex: 1; }
+  .small { font-size: 12px; color: var(--muted); }
+  .gpa-big {
+    font-size: 36px; font-weight: 700;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .college-status-applied { color: var(--accent); }
+  .college-status-accepted { color: var(--green); }
+  .college-status-rejected { color: var(--red); }
+  .college-status-waitlist { color: var(--yellow); }
+  .college-status-considering { color: var(--muted); }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 6px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 11px;
+  }
+  hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <nav class="side">
+    <h1>Grade 11 → 12</h1>
+    <div class="sub">Your two-year plan</div>
+    <a class="tab active" data-view="dashboard"><span class="icon">📊</span> Dashboard</a>
+    <a class="tab" data-view="schedule"><span class="icon">📅</span> Weekly Schedule</a>
+    <a class="tab" data-view="tasks"><span class="icon">✅</span> Tasks &amp; Homework</a>
+    <a class="tab" data-view="courses"><span class="icon">📚</span> Courses &amp; GPA</a>
+    <a class="tab" data-view="college"><span class="icon">🎓</span> College Prep</a>
+    <a class="tab" data-view="wrestling"><span class="icon">🤼</span> Wrestling</a>
+    <a class="tab" data-view="clubs"><span class="icon">🎯</span> Clubs &amp; Activities</a>
+    <a class="tab" data-view="goals"><span class="icon">🚀</span> Goals</a>
+    <a class="tab" data-view="timeline"><span class="icon">🗺️</span> 2-Year Timeline</a>
+    <a class="tab" data-view="settings"><span class="icon">⚙️</span> Settings</a>
+    <div class="footer">All data saved locally in your browser.</div>
+  </nav>
+
+  <main>
+    <!-- DASHBOARD -->
+    <section class="view active" data-view="dashboard">
+      <h2 class="view-title">Today, <span id="today-date"></span></h2>
+      <p class="view-sub" id="dashboard-greeting">Let's make this week count.</p>
+
+      <div class="grid cols-4" style="margin-bottom: 18px;">
+        <div class="card stat">
+          <div class="lbl">Current GPA</div>
+          <div class="num gpa-big" id="stat-gpa">—</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Open Tasks</div>
+          <div class="num" id="stat-open-tasks">0</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Due This Week</div>
+          <div class="num" id="stat-due-week">0</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Days to Next Deadline</div>
+          <div class="num" id="stat-next-deadline">—</div>
+        </div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Today's Schedule</h3>
+          <div id="dashboard-today-blocks"></div>
+        </div>
+        <div class="card">
+          <h3>Top Priorities</h3>
+          <div id="dashboard-priorities"></div>
+          <hr class="sep" />
+          <div class="actions">
+            <button class="primary" onclick="openTaskModal()">+ Quick Add Task</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Upcoming Deadlines</h3>
+          <div id="dashboard-deadlines"></div>
+        </div>
+        <div class="card">
+          <h3>This Week's Wrestling &amp; Clubs</h3>
+          <div id="dashboard-extra"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCHEDULE -->
+    <section class="view" data-view="schedule">
+      <h2 class="view-title">Weekly Schedule</h2>
+      <p class="view-sub">Block out classes, study time, wrestling, and clubs. Click any block to edit.</p>
+      <div class="toolbar">
+        <button class="primary" onclick="openBlockModal()">+ Add Block</button>
+        <span class="small">Tip: copy your school timetable here once, then add wrestling and study blocks.</span>
+      </div>
+      <div id="schedule-grid"></div>
+    </section>
+
+    <!-- TASKS -->
+    <section class="view" data-view="tasks">
+      <h2 class="view-title">Tasks &amp; Homework</h2>
+      <p class="view-sub">Everything you need to do — assignments, studying, college steps, anything.</p>
+      <div class="toolbar">
+        <button class="primary" onclick="openTaskModal()">+ Add Task</button>
+        <select id="task-filter-status" onchange="renderTasks()">
+          <option value="open">Open</option>
+          <option value="all">All</option>
+          <option value="done">Done</option>
+        </select>
+        <select id="task-filter-subject" onchange="renderTasks()">
+          <option value="">All subjects</option>
+        </select>
+        <select id="task-sort" onchange="renderTasks()">
+          <option value="due">Sort: Due date</option>
+          <option value="priority">Sort: Priority</option>
+          <option value="subject">Sort: Subject</option>
+        </select>
+        <span class="grow"></span>
+        <span class="small" id="task-count"></span>
+      </div>
+      <div class="card" id="task-list"></div>
+    </section>
+
+    <!-- COURSES -->
+    <section class="view" data-view="courses">
+      <h2 class="view-title">Courses &amp; GPA</h2>
+      <p class="view-sub">Track each class, your grades, and your weighted/unweighted GPA over time.</p>
+      <div class="grid cols-3" style="margin-bottom: 18px;">
+        <div class="card stat">
+          <div class="lbl">Unweighted GPA (4.0)</div>
+          <div class="num gpa-big" id="gpa-unweighted">—</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Weighted GPA</div>
+          <div class="num gpa-big" id="gpa-weighted">—</div>
+          <div class="small">+0.5 Honors / +1.0 AP·IB</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Avg %</div>
+          <div class="num" id="grade-avg">—</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="primary" onclick="openCourseModal()">+ Add Course</button>
+        <select id="course-year-filter" onchange="renderCourses()">
+          <option value="all">All years</option>
+          <option value="11">Grade 11</option>
+          <option value="12">Grade 12</option>
+        </select>
+      </div>
+      <div class="card" id="course-list"></div>
+    </section>
+
+    <!-- COLLEGE -->
+    <section class="view" data-view="college">
+      <h2 class="view-title">College Prep</h2>
+      <p class="view-sub">Schools, applications, essays, test scores, and recommendations — all in one place.</p>
+
+      <div class="grid cols-2" style="margin-bottom: 18px;">
+        <div class="card">
+          <h3>Test Scores</h3>
+          <div id="test-scores"></div>
+          <div class="actions" style="margin-top: 10px;">
+            <button onclick="openTestScoreModal()">+ Add Score</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Recommendation Letters</h3>
+          <div id="rec-letters"></div>
+          <div class="actions" style="margin-top: 10px;">
+            <button onclick="openRecModal()">+ Add Recommender</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button class="primary" onclick="openCollegeModal()">+ Add College</button>
+        <span class="small">Reach / Target / Safety mix matters. Aim for 2-3 in each category.</span>
+      </div>
+      <div class="card" id="college-list"></div>
+
+      <div class="card" style="margin-top: 16px;">
+        <h3>Essays</h3>
+        <div class="toolbar">
+          <button onclick="openEssayModal()">+ Add Essay</button>
+        </div>
+        <div id="essay-list"></div>
+      </div>
+    </section>
+
+    <!-- WRESTLING -->
+    <section class="view" data-view="wrestling">
+      <h2 class="view-title">Wrestling</h2>
+      <p class="view-sub">Practices, meets, weight, and record. Wrestling is a big college-app talking point — log it.</p>
+
+      <div class="grid cols-4" style="margin-bottom: 18px;">
+        <div class="card stat">
+          <div class="lbl">Record (W-L)</div>
+          <div class="num" id="wrestling-record">0-0</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Win %</div>
+          <div class="num" id="wrestling-winpct">—</div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Current Weight</div>
+          <div class="num" id="wrestling-weight">—</div>
+          <div class="small" id="wrestling-class"></div>
+        </div>
+        <div class="card stat">
+          <div class="lbl">Practices Logged</div>
+          <div class="num" id="wrestling-practices">0</div>
+        </div>
+      </div>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Upcoming Meets</h3>
+          <div id="wrestling-meets"></div>
+          <div class="actions" style="margin-top: 10px;">
+            <button class="primary" onclick="openMeetModal()">+ Log Meet / Match</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Weight Log</h3>
+          <div id="weight-log"></div>
+          <div class="actions" style="margin-top: 10px;">
+            <button onclick="openWeightModal()">+ Log Weight</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CLUBS -->
+    <section class="view" data-view="clubs">
+      <h2 class="view-title">Clubs &amp; Activities</h2>
+      <p class="view-sub">Track every club, your role, and hours — colleges ask for activity lists with hours/week and weeks/year.</p>
+      <div class="toolbar">
+        <button class="primary" onclick="openClubModal()">+ Add Club / Activity</button>
+        <button onclick="openHoursModal()">+ Log Hours</button>
+      </div>
+      <div class="card" id="club-list"></div>
+    </section>
+
+    <!-- GOALS -->
+    <section class="view" data-view="goals">
+      <h2 class="view-title">Goals</h2>
+      <p class="view-sub">Set goals for the semester, school year, and the long term. Break big goals into tasks.</p>
+      <div class="toolbar">
+        <button class="primary" onclick="openGoalModal()">+ Add Goal</button>
+      </div>
+      <div class="card" id="goal-list"></div>
+    </section>
+
+    <!-- TIMELINE -->
+    <section class="view" data-view="timeline">
+      <h2 class="view-title">2-Year Timeline</h2>
+      <p class="view-sub">Standard junior &amp; senior year roadmap. Check things off as you complete them. Add your own milestones too.</p>
+      <div class="toolbar">
+        <button class="primary" onclick="openMilestoneModal()">+ Add Milestone</button>
+        <button onclick="resetTimelineDefaults()">Reset to default roadmap</button>
+      </div>
+      <div class="timeline" id="timeline-list"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" data-view="settings">
+      <h2 class="view-title">Settings</h2>
+      <p class="view-sub">Your data lives in this browser only. Export to back it up.</p>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>Profile</h3>
+        <div class="form-row">
+          <div>
+            <label>Name</label>
+            <input type="text" id="settings-name" />
+          </div>
+          <div>
+            <label>Current grade</label>
+            <select id="settings-grade">
+              <option value="10">10 (this year)</option>
+              <option value="11" selected>11 (next year)</option>
+              <option value="12">12</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label>School</label>
+            <input type="text" id="settings-school" />
+          </div>
+          <div>
+            <label>Graduation year</label>
+            <input type="number" id="settings-grad-year" />
+          </div>
+        </div>
+        <div class="actions">
+          <button class="primary" onclick="saveSettings()">Save</button>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom: 16px;">
+        <h3>Backup &amp; Restore</h3>
+        <p class="small">Download a JSON file of all your data, or restore from one. Do this often — clearing browser data wipes everything.</p>
+        <div class="actions">
+          <button onclick="exportData()">Export data</button>
+          <button onclick="document.getElementById('import-file').click()">Import data</button>
+          <input type="file" id="import-file" accept="application/json" style="display:none" onchange="importData(event)" />
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Reset</h3>
+        <p class="small">Clear everything and start over. Cannot be undone.</p>
+        <div class="actions">
+          <button class="danger" onclick="resetAll()">Erase all data</button>
+          <button onclick="loadSampleData()">Load sample data</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modals -->
+<div class="modal-bg" id="modal">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<script>
+//////////////////////////////////////////////////////////////////
+// State + persistence
+//////////////////////////////////////////////////////////////////
+const STORAGE_KEY = 'student-planner-v1';
+
+const defaultSubjects = ['Math', 'English', 'Science', 'History', 'Language', 'Elective'];
+
+const defaultTimeline = [
+  // Junior year (Grade 11)
+  { when: 'Fall — Grade 11', what: 'Lock in challenging courses', desc: 'Honors / AP / IB where you can handle it. Junior year grades matter most.', done: false },
+  { when: 'Fall — Grade 11', what: 'Start a study routine', desc: 'Pick fixed study blocks each day. Consistency > intensity.', done: false },
+  { when: 'Fall — Grade 11', what: 'Take PSAT (October)', desc: 'Practice run + qualifier for National Merit Scholarship.', done: false },
+  { when: 'Fall — Grade 11', what: 'Build extracurricular leadership', desc: 'Run for a club role. Step up at wrestling — captain track.', done: false },
+  { when: 'Winter — Grade 11', what: 'Start SAT/ACT prep', desc: 'Diagnostic test, then 8-12 weeks of structured prep.', done: false },
+  { when: 'Winter — Grade 11', what: 'Plan summer activities', desc: 'Camps, programs, jobs, research, volunteering. Apply Jan-Mar.', done: false },
+  { when: 'Spring — Grade 11', what: 'Take SAT or ACT (1st attempt)', desc: 'March or May. Leave room for a retake.', done: false },
+  { when: 'Spring — Grade 11', what: 'Take AP / IB exams (May)', desc: 'High scores can earn college credit.', done: false },
+  { when: 'Spring — Grade 11', what: 'Visit colleges', desc: 'Tour 4-6 schools across reach/target/safety.', done: false },
+  { when: 'Spring — Grade 11', what: 'Ask 2-3 teachers for recommendations', desc: 'Junior-year teachers who know you well. Ask before summer.', done: false },
+  { when: 'Summer before 12', what: 'Draft Common App essay', desc: 'Get 2-3 drafts done before school starts. This is the #1 time saver.', done: false },
+  { when: 'Summer before 12', what: 'Build college list (~10-12 schools)', desc: '2-3 reach, 4-5 target, 2-3 safety. Confirm fit, finances, majors.', done: false },
+  { when: 'Summer before 12', what: 'Retake SAT/ACT if needed', desc: 'July ACT or August SAT.', done: false },
+
+  // Senior year (Grade 12)
+  { when: 'Fall — Grade 12', what: 'Finalize college list', desc: 'Lock in by mid-September.', done: false },
+  { when: 'Fall — Grade 12', what: 'Submit Early Action / Early Decision (Nov 1)', desc: 'EA = non-binding, ED = binding. Choose carefully.', done: false },
+  { when: 'Fall — Grade 12', what: 'File FAFSA (Oct 1)', desc: 'Federal financial aid — fill out as soon as it opens.', done: false },
+  { when: 'Fall — Grade 12', what: 'Submit Regular Decision apps (Jan 1-15)', desc: 'Polish each supplemental essay. Don\'t copy-paste school names.', done: false },
+  { when: 'Winter — Grade 12', what: 'Mid-year report sent to colleges', desc: 'Counselor handles this — make sure grades hold up.', done: false },
+  { when: 'Spring — Grade 12', what: 'Decisions arrive (March)', desc: 'Compare aid packages, revisit campuses if you can.', done: false },
+  { when: 'Spring — Grade 12', what: 'Commit by May 1 (National Decision Day)', desc: 'Submit deposit. Done!', done: false },
+  { when: 'Spring — Grade 12', what: 'Take final AP / IB exams', desc: 'Last shot at college credit.', done: false },
+];
+
+let state = load() || initialState();
+
+function initialState() {
+  return {
+    profile: { name: '', grade: 11, school: '', gradYear: new Date().getFullYear() + 2 },
+    courses: [],
+    tasks: [],
+    blocks: [],
+    colleges: [],
+    essays: [],
+    testScores: [],
+    recs: [],
+    wrestlingMeets: [],
+    weights: [],
+    practices: [],
+    clubs: [],
+    activityHours: [],
+    goals: [],
+    milestones: defaultTimeline.map((m, i) => ({ ...m, id: 'tl-' + i })),
+  };
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) { return null; }
+}
+
+function save() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function uid() { return Math.random().toString(36).slice(2, 10); }
+
+//////////////////////////////////////////////////////////////////
+// Date helpers
+//////////////////////////////////////////////////////////////////
+function todayISO() {
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  return d.toISOString().slice(0,10);
+}
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + 'T00:00:00');
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+function daysUntil(iso) {
+  if (!iso) return null;
+  const a = new Date(iso + 'T00:00:00');
+  const b = new Date();
+  b.setHours(0,0,0,0);
+  return Math.round((a - b) / 86400000);
+}
+function dueLabel(iso) {
+  const n = daysUntil(iso);
+  if (n === null) return '';
+  if (n < 0) return `${-n}d overdue`;
+  if (n === 0) return 'Today';
+  if (n === 1) return 'Tomorrow';
+  if (n < 7) return `${n}d`;
+  return fmtDate(iso);
+}
+function dueClass(iso) {
+  const n = daysUntil(iso);
+  if (n === null) return '';
+  if (n < 0) return 'overdue';
+  if (n <= 2) return 'due-soon';
+  return '';
+}
+
+//////////////////////////////////////////////////////////////////
+// Routing
+//////////////////////////////////////////////////////////////////
+document.querySelectorAll('nav.side .tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const v = tab.dataset.view;
+    document.querySelectorAll('nav.side .tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.querySelectorAll('main .view').forEach(s => s.classList.toggle('active', s.dataset.view === v));
+    renderAll();
+  });
+});
+
+//////////////////////////////////////////////////////////////////
+// Modals
+//////////////////////////////////////////////////////////////////
+function openModal(html) {
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target.id === 'modal') closeModal();
+});
+
+//////////////////////////////////////////////////////////////////
+// Tasks
+//////////////////////////////////////////////////////////////////
+function openTaskModal(id) {
+  const t = id ? state.tasks.find(x => x.id === id) : { id: uid(), title:'', subject:'', priority:'med', due:'', notes:'', done:false };
+  const subjects = collectSubjects();
+  openModal(`
+    <h3>${id ? 'Edit Task' : 'New Task'}</h3>
+    <div class="form-row single">
+      <div>
+        <label>Title</label>
+        <input id="m-title" value="${escAttr(t.title)}" placeholder="e.g. Math homework p. 145" />
+      </div>
+    </div>
+    <div class="form-row three">
+      <div>
+        <label>Subject</label>
+        <input id="m-subject" list="m-subject-list" value="${escAttr(t.subject)}" placeholder="Math / Wrestling / College..." />
+        <datalist id="m-subject-list">${subjects.map(s => `<option value="${escAttr(s)}">`).join('')}</datalist>
+      </div>
+      <div>
+        <label>Priority</label>
+        <select id="m-priority">
+          <option value="high" ${t.priority==='high'?'selected':''}>High</option>
+          <option value="med" ${t.priority==='med'?'selected':''}>Medium</option>
+          <option value="low" ${t.priority==='low'?'selected':''}>Low</option>
+        </select>
+      </div>
+      <div>
+        <label>Due date</label>
+        <input id="m-due" type="date" value="${t.due||''}" />
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Notes</label>
+        <textarea id="m-notes">${escHtml(t.notes||'')}</textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveTask('${t.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add Task'}</button>
+      ${id ? `<button class="danger" onclick="deleteTask('${t.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+  setTimeout(() => document.getElementById('m-title').focus(), 50);
+}
+function saveTask(id, isEdit) {
+  const data = {
+    id,
+    title: val('m-title'),
+    subject: val('m-subject'),
+    priority: val('m-priority'),
+    due: val('m-due'),
+    notes: val('m-notes'),
+  };
+  if (!data.title) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.tasks.findIndex(t => t.id === id);
+    state.tasks[i] = { ...state.tasks[i], ...data };
+  } else {
+    state.tasks.push({ ...data, done: false, createdAt: todayISO() });
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteTask(id) {
+  state.tasks = state.tasks.filter(t => t.id !== id);
+  save(); closeModal(); renderAll();
+}
+function toggleTask(id) {
+  const t = state.tasks.find(x => x.id === id);
+  if (t) { t.done = !t.done; save(); renderAll(); }
+}
+function collectSubjects() {
+  const s = new Set(defaultSubjects);
+  state.courses.forEach(c => c.name && s.add(c.name));
+  state.tasks.forEach(t => t.subject && s.add(t.subject));
+  return [...s];
+}
+function renderTasks() {
+  const filterStatus = val('task-filter-status') || 'open';
+  const filterSubj = val('task-filter-subject') || '';
+  const sort = val('task-sort') || 'due';
+  let list = state.tasks.slice();
+  if (filterStatus === 'open') list = list.filter(t => !t.done);
+  if (filterStatus === 'done') list = list.filter(t => t.done);
+  if (filterSubj) list = list.filter(t => t.subject === filterSubj);
+  list.sort((a,b) => {
+    if (sort === 'priority') {
+      const order = { high:0, med:1, low:2 };
+      return (order[a.priority]||1) - (order[b.priority]||1);
+    }
+    if (sort === 'subject') return (a.subject||'').localeCompare(b.subject||'');
+    // due date
+    const ad = a.due || '9999-12-31';
+    const bd = b.due || '9999-12-31';
+    return ad.localeCompare(bd);
+  });
+
+  // populate subject dropdown
+  const sel = document.getElementById('task-filter-subject');
+  if (sel) {
+    const subs = collectSubjects();
+    sel.innerHTML = '<option value="">All subjects</option>' +
+      subs.map(s => `<option value="${escAttr(s)}" ${s===filterSubj?'selected':''}>${escHtml(s)}</option>`).join('');
+  }
+  document.getElementById('task-count').textContent = `${list.length} task${list.length===1?'':'s'}`;
+
+  const html = list.length ? list.map(t => `
+    <div class="row ${t.done?'done':''}">
+      <input type="checkbox" class="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')" />
+      <div class="grow" onclick="openTaskModal('${t.id}')" style="cursor:pointer">
+        <div class="title">${escHtml(t.title)}</div>
+        <div class="meta">
+          ${t.subject ? `<span class="pill subj">${escHtml(t.subject)}</span> ` : ''}
+          <span class="pill ${t.priority||'med'}">${t.priority||'med'}</span>
+          ${t.due ? `<span class="pill ${dueClass(t.due)}">${dueLabel(t.due)}</span>` : ''}
+          ${t.notes ? `<span class="small">— ${escHtml(t.notes.slice(0,80))}${t.notes.length>80?'…':''}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="empty">No tasks. Hit "Add Task" to start.</div>`;
+  document.getElementById('task-list').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Schedule blocks
+//////////////////////////////////////////////////////////////////
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const HOURS = [];
+for (let h = 7; h <= 22; h++) HOURS.push(h);
+
+function openBlockModal(id) {
+  const b = id ? state.blocks.find(x => x.id === id) : { id: uid(), title:'', day:0, start:'08:00', end:'09:00', type:'subject', notes:'' };
+  openModal(`
+    <h3>${id ? 'Edit Block' : 'New Block'}</h3>
+    <div class="form-row single">
+      <div>
+        <label>What</label>
+        <input id="m-title" value="${escAttr(b.title)}" placeholder="Math class, Wrestling practice, Study, ..." />
+      </div>
+    </div>
+    <div class="form-row three">
+      <div>
+        <label>Day</label>
+        <select id="m-day">${DAYS.map((d,i) => `<option value="${i}" ${b.day===i?'selected':''}>${d}</option>`).join('')}</select>
+      </div>
+      <div>
+        <label>Start</label>
+        <input id="m-start" type="time" value="${b.start}" />
+      </div>
+      <div>
+        <label>End</label>
+        <input id="m-end" type="time" value="${b.end}" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Type</label>
+        <select id="m-type">
+          <option value="subject" ${b.type==='subject'?'selected':''}>Class / Subject</option>
+          <option value="study" ${b.type==='study'?'selected':''}>Study block</option>
+          <option value="wrestling" ${b.type==='wrestling'?'selected':''}>Wrestling</option>
+          <option value="club" ${b.type==='club'?'selected':''}>Club</option>
+          <option value="other" ${b.type==='other'?'selected':''}>Other</option>
+        </select>
+      </div>
+      <div>
+        <label>Notes</label>
+        <input id="m-notes" value="${escAttr(b.notes||'')}" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveBlock('${b.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add Block'}</button>
+      ${id ? `<button class="danger" onclick="deleteBlock('${b.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveBlock(id, isEdit) {
+  const data = {
+    id,
+    title: val('m-title'),
+    day: parseInt(val('m-day'), 10),
+    start: val('m-start'),
+    end: val('m-end'),
+    type: val('m-type'),
+    notes: val('m-notes'),
+  };
+  if (!data.title) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.blocks.findIndex(b => b.id === id);
+    state.blocks[i] = data;
+  } else {
+    state.blocks.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteBlock(id) {
+  state.blocks = state.blocks.filter(b => b.id !== id);
+  save(); closeModal(); renderAll();
+}
+function renderSchedule() {
+  let html = '<div class="schedule-grid">';
+  html += '<div class="cell head"></div>';
+  DAYS.forEach(d => html += `<div class="cell head">${d}</div>`);
+  HOURS.forEach(h => {
+    html += `<div class="cell time">${h}:00</div>`;
+    for (let day = 0; day < 7; day++) {
+      const blocks = state.blocks.filter(b => b.day === day && parseInt(b.start.slice(0,2),10) === h);
+      const inner = blocks.map(b => `<div class="block ${b.type}" onclick="openBlockModal('${b.id}')" title="${escAttr(b.title)} ${b.start}-${b.end}">${escHtml(b.title)}<br><span style="opacity:.7">${b.start}-${b.end}</span></div>`).join('');
+      html += `<div class="cell">${inner}</div>`;
+    }
+  });
+  html += '</div>';
+  document.getElementById('schedule-grid').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Courses + GPA
+//////////////////////////////////////////////////////////////////
+function openCourseModal(id) {
+  const c = id ? state.courses.find(x => x.id === id) : { id: uid(), name:'', year:11, level:'reg', grade:'', percent:'', credits:1 };
+  openModal(`
+    <h3>${id ? 'Edit Course' : 'New Course'}</h3>
+    <div class="form-row">
+      <div>
+        <label>Course name</label>
+        <input id="m-name" value="${escAttr(c.name)}" placeholder="AP US History" />
+      </div>
+      <div>
+        <label>Grade level</label>
+        <select id="m-year">
+          <option value="11" ${c.year==11?'selected':''}>Grade 11</option>
+          <option value="12" ${c.year==12?'selected':''}>Grade 12</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row three">
+      <div>
+        <label>Level</label>
+        <select id="m-level">
+          <option value="reg" ${c.level==='reg'?'selected':''}>Regular</option>
+          <option value="hon" ${c.level==='hon'?'selected':''}>Honors (+0.5)</option>
+          <option value="ap" ${c.level==='ap'?'selected':''}>AP / IB (+1.0)</option>
+        </select>
+      </div>
+      <div>
+        <label>Letter grade</label>
+        <select id="m-grade">
+          <option value="">—</option>
+          ${['A+','A','A-','B+','B','B-','C+','C','C-','D','F'].map(g => `<option ${c.grade===g?'selected':''}>${g}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>% (optional)</label>
+        <input id="m-percent" type="number" min="0" max="100" value="${c.percent||''}" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Credits</label>
+        <input id="m-credits" type="number" step="0.5" value="${c.credits||1}" />
+      </div>
+      <div>
+        <label>Teacher (optional)</label>
+        <input id="m-teacher" value="${escAttr(c.teacher||'')}" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveCourse('${c.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteCourse('${c.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveCourse(id, isEdit) {
+  const data = {
+    id,
+    name: val('m-name'),
+    year: parseInt(val('m-year'), 10),
+    level: val('m-level'),
+    grade: val('m-grade'),
+    percent: val('m-percent') ? parseFloat(val('m-percent')) : null,
+    credits: parseFloat(val('m-credits')) || 1,
+    teacher: val('m-teacher'),
+  };
+  if (!data.name) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.courses.findIndex(c => c.id === id);
+    state.courses[i] = data;
+  } else {
+    state.courses.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteCourse(id) {
+  state.courses = state.courses.filter(c => c.id !== id);
+  save(); closeModal(); renderAll();
+}
+const GPA_TABLE = { 'A+':4.0, 'A':4.0, 'A-':3.7, 'B+':3.3, 'B':3.0, 'B-':2.7, 'C+':2.3, 'C':2.0, 'C-':1.7, 'D':1.0, 'F':0.0 };
+function calcGPA(weighted) {
+  let totalCredits = 0, totalPoints = 0;
+  state.courses.forEach(c => {
+    if (!c.grade || !(c.grade in GPA_TABLE)) return;
+    let pts = GPA_TABLE[c.grade];
+    if (weighted) {
+      if (c.level === 'hon') pts += 0.5;
+      if (c.level === 'ap') pts += 1.0;
+    }
+    totalPoints += pts * (c.credits || 1);
+    totalCredits += (c.credits || 1);
+  });
+  return totalCredits ? (totalPoints / totalCredits).toFixed(2) : null;
+}
+function avgPercent() {
+  const ps = state.courses.filter(c => c.percent != null).map(c => c.percent);
+  if (!ps.length) return null;
+  return Math.round(ps.reduce((a,b) => a+b, 0) / ps.length);
+}
+function renderCourses() {
+  document.getElementById('gpa-unweighted').textContent = calcGPA(false) || '—';
+  document.getElementById('gpa-weighted').textContent = calcGPA(true) || '—';
+  const ap = avgPercent();
+  document.getElementById('grade-avg').textContent = ap != null ? ap + '%' : '—';
+
+  const filt = val('course-year-filter') || 'all';
+  const list = state.courses.filter(c => filt === 'all' || c.year == filt);
+  const html = list.length ? `
+    <table>
+      <thead>
+        <tr><th>Course</th><th>Year</th><th>Level</th><th>Grade</th><th>%</th><th>Credits</th><th></th></tr>
+      </thead>
+      <tbody>
+        ${list.map(c => `
+          <tr>
+            <td><strong>${escHtml(c.name)}</strong>${c.teacher ? `<div class="small">${escHtml(c.teacher)}</div>` : ''}</td>
+            <td>G${c.year}</td>
+            <td>${c.level === 'ap' ? 'AP/IB' : c.level === 'hon' ? 'Honors' : 'Reg'}</td>
+            <td>${c.grade || '—'}</td>
+            <td>${c.percent != null ? c.percent + '%' : '—'}</td>
+            <td>${c.credits}</td>
+            <td><button class="ghost" onclick="openCourseModal('${c.id}')">Edit</button></td>
+          </tr>`).join('')}
+      </tbody>
+    </table>
+  ` : `<div class="empty">No courses yet. Add your Grade 11 courses to start tracking GPA.</div>`;
+  document.getElementById('course-list').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Colleges, essays, scores, recs
+//////////////////////////////////////////////////////////////////
+function openCollegeModal(id) {
+  const c = id ? state.colleges.find(x => x.id === id) : { id: uid(), name:'', tier:'target', deadline:'', deadlineType:'RD', status:'considering', notes:'', requirements:[] };
+  const reqDefaults = ['Common App', 'Supplement', 'Transcript', 'Test scores', 'Rec letter 1', 'Rec letter 2', 'Counselor rec', 'FAFSA / CSS'];
+  const reqs = c.requirements && c.requirements.length ? c.requirements : reqDefaults.map(r => ({ name: r, done: false }));
+  openModal(`
+    <h3>${id ? 'Edit College' : 'New College'}</h3>
+    <div class="form-row">
+      <div>
+        <label>School name</label>
+        <input id="m-name" value="${escAttr(c.name)}" />
+      </div>
+      <div>
+        <label>Tier</label>
+        <select id="m-tier">
+          <option value="reach" ${c.tier==='reach'?'selected':''}>Reach</option>
+          <option value="target" ${c.tier==='target'?'selected':''}>Target</option>
+          <option value="safety" ${c.tier==='safety'?'selected':''}>Safety</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row three">
+      <div>
+        <label>Deadline</label>
+        <input id="m-deadline" type="date" value="${c.deadline||''}" />
+      </div>
+      <div>
+        <label>Type</label>
+        <select id="m-deadline-type">
+          ${['ED','EA','RD','Rolling'].map(t => `<option ${c.deadlineType===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Status</label>
+        <select id="m-status">
+          ${['considering','applied','accepted','waitlist','rejected'].map(s => `<option ${c.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Notes</label>
+        <textarea id="m-notes">${escHtml(c.notes||'')}</textarea>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Requirements checklist</label>
+        <div id="m-reqs" style="display:grid; gap:6px; padding:8px; background: var(--panel-2); border-radius:8px;">
+          ${reqs.map((r,i) => `
+            <label style="display:flex; align-items:center; gap:8px; color: var(--text); margin:0;">
+              <input type="checkbox" class="checkbox" ${r.done?'checked':''} data-req="${i}" />
+              <input type="text" value="${escAttr(r.name)}" data-req-name="${i}" style="flex:1;" />
+            </label>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveCollege('${c.id}', ${id?'true':'false'}, ${reqs.length})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteCollege('${c.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveCollege(id, isEdit, reqCount) {
+  const reqs = [];
+  for (let i = 0; i < reqCount; i++) {
+    const name = document.querySelector(`[data-req-name="${i}"]`).value;
+    const done = document.querySelector(`[data-req="${i}"]`).checked;
+    if (name) reqs.push({ name, done });
+  }
+  const data = {
+    id,
+    name: val('m-name'),
+    tier: val('m-tier'),
+    deadline: val('m-deadline'),
+    deadlineType: val('m-deadline-type'),
+    status: val('m-status'),
+    notes: val('m-notes'),
+    requirements: reqs,
+  };
+  if (!data.name) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.colleges.findIndex(c => c.id === id);
+    state.colleges[i] = data;
+  } else {
+    state.colleges.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteCollege(id) {
+  state.colleges = state.colleges.filter(c => c.id !== id);
+  save(); closeModal(); renderAll();
+}
+function renderColleges() {
+  const list = state.colleges.slice().sort((a,b) => (a.deadline || '9999').localeCompare(b.deadline || '9999'));
+  const html = list.length ? `
+    <table>
+      <thead>
+        <tr><th>School</th><th>Tier</th><th>Deadline</th><th>Status</th><th>Progress</th><th></th></tr>
+      </thead>
+      <tbody>
+        ${list.map(c => {
+          const total = (c.requirements||[]).length;
+          const done = (c.requirements||[]).filter(r => r.done).length;
+          const pct = total ? Math.round(done*100/total) : 0;
+          return `
+            <tr>
+              <td><strong>${escHtml(c.name)}</strong></td>
+              <td><span class="pill ${c.tier==='reach'?'high':c.tier==='safety'?'low':'med'}">${c.tier}</span></td>
+              <td>${c.deadline ? `<div>${fmtDate(c.deadline)}</div><div class="small">${c.deadlineType}${dueLabel(c.deadline) ? ' — ' + dueLabel(c.deadline) : ''}</div>` : '—'}</td>
+              <td><span class="college-status-${c.status}">${c.status}</span></td>
+              <td><div class="progress" style="width:120px"><div style="width:${pct}%"></div></div><div class="small">${done}/${total}</div></td>
+              <td><button class="ghost" onclick="openCollegeModal('${c.id}')">Edit</button></td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>
+  ` : `<div class="empty">No colleges yet. Start with 4-6 schools (mix of reach / target / safety).</div>`;
+  document.getElementById('college-list').innerHTML = html;
+}
+
+function openEssayModal(id) {
+  const e = id ? state.essays.find(x => x.id === id) : { id: uid(), title:'', school:'', prompt:'', due:'', status:'not_started', wordLimit:650, notes:'' };
+  openModal(`
+    <h3>${id ? 'Edit Essay' : 'New Essay'}</h3>
+    <div class="form-row">
+      <div>
+        <label>Title</label>
+        <input id="m-title" value="${escAttr(e.title)}" placeholder="Common App personal statement" />
+      </div>
+      <div>
+        <label>School (or Common App)</label>
+        <input id="m-school" value="${escAttr(e.school)}" />
+      </div>
+    </div>
+    <div class="form-row three">
+      <div>
+        <label>Word limit</label>
+        <input id="m-words" type="number" value="${e.wordLimit||650}" />
+      </div>
+      <div>
+        <label>Due</label>
+        <input id="m-due" type="date" value="${e.due||''}" />
+      </div>
+      <div>
+        <label>Status</label>
+        <select id="m-status">
+          ${['not_started','outlining','drafting','revising','done'].map(s => `<option value="${s}" ${e.status===s?'selected':''}>${s.replace('_',' ')}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Prompt</label>
+        <textarea id="m-prompt">${escHtml(e.prompt||'')}</textarea>
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Notes / outline</label>
+        <textarea id="m-notes" style="min-height:120px;">${escHtml(e.notes||'')}</textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveEssay('${e.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteEssay('${e.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveEssay(id, isEdit) {
+  const data = {
+    id,
+    title: val('m-title'),
+    school: val('m-school'),
+    wordLimit: parseInt(val('m-words'), 10) || 650,
+    due: val('m-due'),
+    status: val('m-status'),
+    prompt: val('m-prompt'),
+    notes: val('m-notes'),
+  };
+  if (!data.title) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.essays.findIndex(e => e.id === id);
+    state.essays[i] = data;
+  } else {
+    state.essays.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteEssay(id) {
+  state.essays = state.essays.filter(e => e.id !== id);
+  save(); closeModal(); renderAll();
+}
+function renderEssays() {
+  const list = state.essays.slice().sort((a,b) => (a.due || '9999').localeCompare(b.due || '9999'));
+  const html = list.length ? list.map(e => `
+    <div class="row" onclick="openEssayModal('${e.id}')" style="cursor:pointer">
+      <div class="grow">
+        <div class="title">${escHtml(e.title)}</div>
+        <div class="meta">
+          <span class="pill subj">${escHtml(e.school || 'Common App')}</span>
+          <span class="pill">${e.status.replace('_',' ')}</span>
+          <span class="pill">${e.wordLimit}w</span>
+          ${e.due ? `<span class="pill ${dueClass(e.due)}">${dueLabel(e.due)}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="empty">No essays yet. Start your Common App personal statement the summer before senior year.</div>`;
+  document.getElementById('essay-list').innerHTML = html;
+}
+
+function openTestScoreModal(id) {
+  const s = id ? state.testScores.find(x => x.id === id) : { id: uid(), test:'SAT', date:'', score:'', breakdown:'', target:'', isOfficial:true };
+  openModal(`
+    <h3>${id ? 'Edit Score' : 'New Score'}</h3>
+    <div class="form-row three">
+      <div>
+        <label>Test</label>
+        <select id="m-test">
+          ${['SAT','ACT','PSAT','AP','IB','SAT Subject','TOEFL','Other'].map(t => `<option ${s.test===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div>
+        <label>Date</label>
+        <input id="m-date" type="date" value="${s.date||''}" />
+      </div>
+      <div>
+        <label>Type</label>
+        <select id="m-official">
+          <option value="true" ${s.isOfficial?'selected':''}>Official</option>
+          <option value="false" ${!s.isOfficial?'selected':''}>Practice</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Score</label>
+        <input id="m-score" value="${escAttr(s.score||'')}" placeholder="1450" />
+      </div>
+      <div>
+        <label>Target</label>
+        <input id="m-target" value="${escAttr(s.target||'')}" placeholder="1500" />
+      </div>
+    </div>
+    <div class="form-row single">
+      <div>
+        <label>Breakdown / notes</label>
+        <input id="m-breakdown" value="${escAttr(s.breakdown||'')}" placeholder="EBRW 720 / Math 730" />
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveTestScore('${s.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteTestScore('${s.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveTestScore(id, isEdit) {
+  const data = {
+    id,
+    test: val('m-test'),
+    date: val('m-date'),
+    score: val('m-score'),
+    target: val('m-target'),
+    breakdown: val('m-breakdown'),
+    isOfficial: val('m-official') === 'true',
+  };
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.testScores.findIndex(x => x.id === id);
+    state.testScores[i] = data;
+  } else {
+    state.testScores.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteTestScore(id) {
+  state.testScores = state.testScores.filter(x => x.id !== id);
+  save(); closeModal(); renderAll();
+}
+function renderTestScores() {
+  const list = state.testScores.slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const html = list.length ? list.map(s => `
+    <div class="row" onclick="openTestScoreModal('${s.id}')" style="cursor:pointer">
+      <div class="grow">
+        <div class="title">${escHtml(s.test)} — <strong>${escHtml(s.score||'?')}</strong>${s.target ? ` <span class="small">/ goal ${escHtml(s.target)}</span>` : ''}</div>
+        <div class="meta">
+          ${s.date ? `<span class="pill">${fmtDate(s.date)}</span>` : ''}
+          <span class="pill ${s.isOfficial?'subj':''}">${s.isOfficial?'official':'practice'}</span>
+          ${s.breakdown ? `<span class="small">${escHtml(s.breakdown)}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="empty">No scores yet. Take a diagnostic and log it here.</div>`;
+  document.getElementById('test-scores').innerHTML = html;
+}
+
+function openRecModal(id) {
+  const r = id ? state.recs.find(x => x.id === id) : { id: uid(), teacher:'', subject:'', asked:false, agreed:false, submitted:false, notes:'' };
+  openModal(`
+    <h3>${id ? 'Edit Recommender' : 'New Recommender'}</h3>
+    <div class="form-row">
+      <div>
+        <label>Teacher / Mentor</label>
+        <input id="m-teacher" value="${escAttr(r.teacher)}" />
+      </div>
+      <div>
+        <label>Subject / Role</label>
+        <input id="m-subject" value="${escAttr(r.subject)}" />
+      </div>
+    </div>
+    <div class="form-row three">
+      <div><label>Asked?</label><select id="m-asked"><option value="true" ${r.asked?'selected':''}>Yes</option><option value="false" ${!r.asked?'selected':''}>No</option></select></div>
+      <div><label>Agreed?</label><select id="m-agreed"><option value="true" ${r.agreed?'selected':''}>Yes</option><option value="false" ${!r.agreed?'selected':''}>No</option></select></div>
+      <div><label>Submitted?</label><select id="m-submitted"><option value="true" ${r.submitted?'selected':''}>Yes</option><option value="false" ${!r.submitted?'selected':''}>No</option></select></div>
+    </div>
+    <div class="form-row single">
+      <div><label>Notes</label><textarea id="m-notes">${escHtml(r.notes||'')}</textarea></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveRec('${r.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteRec('${r.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveRec(id, isEdit) {
+  const data = {
+    id,
+    teacher: val('m-teacher'),
+    subject: val('m-subject'),
+    asked: val('m-asked') === 'true',
+    agreed: val('m-agreed') === 'true',
+    submitted: val('m-submitted') === 'true',
+    notes: val('m-notes'),
+  };
+  if (!data.teacher) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.recs.findIndex(x => x.id === id);
+    state.recs[i] = data;
+  } else {
+    state.recs.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteRec(id) {
+  state.recs = state.recs.filter(x => x.id !== id);
+  save(); closeModal(); renderAll();
+}
+function renderRecs() {
+  const list = state.recs;
+  const html = list.length ? list.map(r => `
+    <div class="row" onclick="openRecModal('${r.id}')" style="cursor:pointer">
+      <div class="grow">
+        <div class="title">${escHtml(r.teacher)}${r.subject?` — <span class="small">${escHtml(r.subject)}</span>`:''}</div>
+        <div class="meta">
+          <span class="pill ${r.asked?'low':''}">${r.asked?'asked ✓':'not asked'}</span>
+          <span class="pill ${r.agreed?'low':''}">${r.agreed?'agreed ✓':'no answer'}</span>
+          <span class="pill ${r.submitted?'low':''}">${r.submitted?'submitted ✓':'pending'}</span>
+        </div>
+      </div>
+    </div>
+  `).join('') : `<div class="empty">Ask 2-3 junior-year teachers in spring of Grade 11.</div>`;
+  document.getElementById('rec-letters').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Wrestling
+//////////////////////////////////////////////////////////////////
+function openMeetModal(id) {
+  const m = id ? state.wrestlingMeets.find(x => x.id === id) : { id: uid(), name:'', date:'', opponent:'', weightClass:'', result:'pending', score:'', notes:'' };
+  openModal(`
+    <h3>${id ? 'Edit Match' : 'New Match'}</h3>
+    <div class="form-row">
+      <div><label>Meet name</label><input id="m-name" value="${escAttr(m.name)}" /></div>
+      <div><label>Date</label><input id="m-date" type="date" value="${m.date||''}" /></div>
+    </div>
+    <div class="form-row three">
+      <div><label>Opponent</label><input id="m-opponent" value="${escAttr(m.opponent||'')}" /></div>
+      <div><label>Weight class</label><input id="m-weight-class" value="${escAttr(m.weightClass||'')}" placeholder="138" /></div>
+      <div><label>Result</label>
+        <select id="m-result">
+          ${['pending','win','loss','forfeit'].map(r => `<option ${m.result===r?'selected':''}>${r}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div><label>Score / type</label><input id="m-score" value="${escAttr(m.score||'')}" placeholder="Pin 1:42 / Dec 7-3" /></div>
+      <div><label>Notes</label><input id="m-notes" value="${escAttr(m.notes||'')}" /></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveMeet('${m.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteMeet('${m.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveMeet(id, isEdit) {
+  const data = {
+    id,
+    name: val('m-name'),
+    date: val('m-date'),
+    opponent: val('m-opponent'),
+    weightClass: val('m-weight-class'),
+    result: val('m-result'),
+    score: val('m-score'),
+    notes: val('m-notes'),
+  };
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.wrestlingMeets.findIndex(x => x.id === id);
+    state.wrestlingMeets[i] = data;
+  } else {
+    state.wrestlingMeets.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteMeet(id) {
+  state.wrestlingMeets = state.wrestlingMeets.filter(x => x.id !== id);
+  save(); closeModal(); renderAll();
+}
+function openWeightModal() {
+  openModal(`
+    <h3>Log Weight</h3>
+    <div class="form-row">
+      <div><label>Date</label><input id="m-date" type="date" value="${todayISO()}" /></div>
+      <div><label>Weight (lbs)</label><input id="m-weight" type="number" step="0.1" /></div>
+    </div>
+    <div class="form-row single">
+      <div><label>Notes</label><input id="m-notes" placeholder="morning, post-practice, etc." /></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveWeight()">Save</button>
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveWeight() {
+  const w = parseFloat(val('m-weight'));
+  if (!w) return;
+  state.weights.push({ id: uid(), date: val('m-date'), weight: w, notes: val('m-notes') });
+  save(); closeModal(); renderAll();
+}
+function deleteWeight(id) {
+  state.weights = state.weights.filter(w => w.id !== id);
+  save(); renderAll();
+}
+function renderWrestling() {
+  const meets = state.wrestlingMeets.filter(m => m.result !== 'pending');
+  const wins = meets.filter(m => m.result === 'win').length;
+  const losses = meets.filter(m => m.result === 'loss' || m.result === 'forfeit').length;
+  document.getElementById('wrestling-record').textContent = `${wins}-${losses}`;
+  document.getElementById('wrestling-winpct').textContent = (wins+losses) ? Math.round(wins*100/(wins+losses)) + '%' : '—';
+  const lastWeight = state.weights.slice().sort((a,b) => (b.date||'').localeCompare(a.date||''))[0];
+  document.getElementById('wrestling-weight').textContent = lastWeight ? lastWeight.weight + ' lb' : '—';
+  document.getElementById('wrestling-class').textContent = lastWeight ? `as of ${fmtDate(lastWeight.date)}` : '';
+  document.getElementById('wrestling-practices').textContent = state.practices.length;
+
+  const upcoming = state.wrestlingMeets.slice().sort((a,b) => (a.date||'').localeCompare(b.date||''));
+  document.getElementById('wrestling-meets').innerHTML = upcoming.length ? upcoming.map(m => `
+    <div class="row" onclick="openMeetModal('${m.id}')" style="cursor:pointer">
+      <div class="grow">
+        <div class="title">${escHtml(m.name||'Match')}${m.opponent?` <span class="small">vs ${escHtml(m.opponent)}</span>`:''}</div>
+        <div class="meta">
+          ${m.date ? `<span class="pill">${fmtDate(m.date)}</span>` : ''}
+          ${m.weightClass ? `<span class="pill subj">${escHtml(m.weightClass)} lb</span>` : ''}
+          <span class="pill ${m.result==='win'?'low':m.result==='loss'?'high':''}">${m.result}</span>
+          ${m.score ? `<span class="small">${escHtml(m.score)}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">No meets logged yet.</div>';
+
+  const wlog = state.weights.slice().sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  document.getElementById('weight-log').innerHTML = wlog.length ? wlog.slice(0,10).map(w => `
+    <div class="row">
+      <div class="grow">
+        <div class="title">${w.weight} lb <span class="small">— ${fmtDate(w.date)}</span></div>
+        ${w.notes ? `<div class="meta small">${escHtml(w.notes)}</div>` : ''}
+      </div>
+      <button class="ghost danger" onclick="deleteWeight('${w.id}')">×</button>
+    </div>
+  `).join('') : '<div class="empty">Log weight regularly to track for your weight class.</div>';
+}
+
+//////////////////////////////////////////////////////////////////
+// Clubs
+//////////////////////////////////////////////////////////////////
+function openClubModal(id) {
+  const c = id ? state.clubs.find(x => x.id === id) : { id: uid(), name:'', role:'Member', hoursPerWeek:1, weeksPerYear:30, sinceGrade:11, isLeadership:false, description:'' };
+  openModal(`
+    <h3>${id ? 'Edit Activity' : 'New Activity'}</h3>
+    <div class="form-row">
+      <div><label>Activity / Club</label><input id="m-name" value="${escAttr(c.name)}" /></div>
+      <div><label>Role</label><input id="m-role" value="${escAttr(c.role||'')}" placeholder="Member / Treasurer / Captain" /></div>
+    </div>
+    <div class="form-row three">
+      <div><label>Hours / week</label><input id="m-hpw" type="number" step="0.5" value="${c.hoursPerWeek||1}" /></div>
+      <div><label>Weeks / year</label><input id="m-wpy" type="number" value="${c.weeksPerYear||30}" /></div>
+      <div><label>Since grade</label>
+        <select id="m-since">${[9,10,11,12].map(g => `<option value="${g}" ${c.sinceGrade==g?'selected':''}>${g}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div><label>Leadership role?</label>
+        <select id="m-lead"><option value="false" ${!c.isLeadership?'selected':''}>No</option><option value="true" ${c.isLeadership?'selected':''}>Yes</option></select>
+      </div>
+      <div></div>
+    </div>
+    <div class="form-row single">
+      <div><label>Description (for activity list)</label>
+        <textarea id="m-desc" placeholder="What you did, achievements, impact... (~150 chars for Common App)">${escHtml(c.description||'')}</textarea>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveClub('${c.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteClub('${c.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveClub(id, isEdit) {
+  const data = {
+    id,
+    name: val('m-name'),
+    role: val('m-role'),
+    hoursPerWeek: parseFloat(val('m-hpw')) || 0,
+    weeksPerYear: parseInt(val('m-wpy'), 10) || 0,
+    sinceGrade: parseInt(val('m-since'), 10),
+    isLeadership: val('m-lead') === 'true',
+    description: val('m-desc'),
+  };
+  if (!data.name) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.clubs.findIndex(x => x.id === id);
+    state.clubs[i] = data;
+  } else {
+    state.clubs.push(data);
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteClub(id) {
+  state.clubs = state.clubs.filter(x => x.id !== id);
+  state.activityHours = state.activityHours.filter(h => h.clubId !== id);
+  save(); closeModal(); renderAll();
+}
+function openHoursModal() {
+  if (!state.clubs.length) { alert('Add a club first.'); return; }
+  openModal(`
+    <h3>Log Hours</h3>
+    <div class="form-row">
+      <div><label>Activity</label>
+        <select id="m-club">${state.clubs.map(c => `<option value="${c.id}">${escHtml(c.name)}</option>`).join('')}</select>
+      </div>
+      <div><label>Date</label><input id="m-date" type="date" value="${todayISO()}" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>Hours</label><input id="m-hours" type="number" step="0.25" /></div>
+      <div><label>Notes</label><input id="m-notes" /></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveHours()">Save</button>
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveHours() {
+  const h = parseFloat(val('m-hours'));
+  if (!h) return;
+  state.activityHours.push({
+    id: uid(),
+    clubId: val('m-club'),
+    date: val('m-date'),
+    hours: h,
+    notes: val('m-notes'),
+  });
+  save(); closeModal(); renderAll();
+}
+function renderClubs() {
+  const html = state.clubs.length ? state.clubs.map(c => {
+    const logged = state.activityHours.filter(h => h.clubId === c.id).reduce((a,h) => a + h.hours, 0);
+    const projected = (c.hoursPerWeek || 0) * (c.weeksPerYear || 0);
+    return `
+      <div class="row" style="display:block; padding:14px 0;">
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <div class="grow">
+            <div class="title">${escHtml(c.name)} ${c.isLeadership ? '<span class="badge">⭐ Leadership</span>' : ''}</div>
+            <div class="meta">
+              <span class="pill subj">${escHtml(c.role||'Member')}</span>
+              <span class="pill">${c.hoursPerWeek}h/wk × ${c.weeksPerYear}wk = ${projected}h/yr projected</span>
+              <span class="pill">since G${c.sinceGrade}</span>
+              <span class="pill low">${logged.toFixed(1)}h logged</span>
+            </div>
+            ${c.description ? `<div class="small" style="margin-top:6px;">${escHtml(c.description)}</div>` : ''}
+          </div>
+          <button class="ghost" onclick="openClubModal('${c.id}')">Edit</button>
+        </div>
+      </div>
+    `;
+  }).join('') : '<div class="empty">No activities yet. List every club, sport, job, and volunteer commitment — colleges allow up to 10.</div>';
+  document.getElementById('club-list').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Goals
+//////////////////////////////////////////////////////////////////
+function openGoalModal(id) {
+  const g = id ? state.goals.find(x => x.id === id) : { id: uid(), title:'', timeframe:'semester', target:'', why:'', done:false };
+  openModal(`
+    <h3>${id ? 'Edit Goal' : 'New Goal'}</h3>
+    <div class="form-row single">
+      <div><label>Goal</label><input id="m-title" value="${escAttr(g.title)}" placeholder="Hit 3.8 unweighted GPA" /></div>
+    </div>
+    <div class="form-row">
+      <div><label>Timeframe</label>
+        <select id="m-timeframe">
+          ${['week','month','semester','year','long-term'].map(t => `<option ${g.timeframe===t?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div><label>Target / metric</label><input id="m-target" value="${escAttr(g.target||'')}" placeholder="3.8 GPA, 1500 SAT, ..." /></div>
+    </div>
+    <div class="form-row single">
+      <div><label>Why this matters</label><textarea id="m-why">${escHtml(g.why||'')}</textarea></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveGoal('${g.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteGoal('${g.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveGoal(id, isEdit) {
+  const data = {
+    id,
+    title: val('m-title'),
+    timeframe: val('m-timeframe'),
+    target: val('m-target'),
+    why: val('m-why'),
+  };
+  if (!data.title) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.goals.findIndex(x => x.id === id);
+    state.goals[i] = { ...state.goals[i], ...data };
+  } else {
+    state.goals.push({ ...data, done: false });
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteGoal(id) {
+  state.goals = state.goals.filter(x => x.id !== id);
+  save(); closeModal(); renderAll();
+}
+function toggleGoal(id) {
+  const g = state.goals.find(x => x.id === id);
+  if (g) { g.done = !g.done; save(); renderAll(); }
+}
+function renderGoals() {
+  const html = state.goals.length ? state.goals.map(g => `
+    <div class="row ${g.done?'done':''}">
+      <input type="checkbox" class="checkbox" ${g.done?'checked':''} onchange="toggleGoal('${g.id}')" />
+      <div class="grow" onclick="openGoalModal('${g.id}')" style="cursor:pointer">
+        <div class="title">${escHtml(g.title)}</div>
+        <div class="meta">
+          <span class="pill subj">${escHtml(g.timeframe)}</span>
+          ${g.target ? `<span class="pill">${escHtml(g.target)}</span>` : ''}
+          ${g.why ? `<span class="small">— ${escHtml(g.why.slice(0,100))}${g.why.length>100?'…':''}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">Set 3-5 goals for this semester. Specific + measurable + has a deadline.</div>';
+  document.getElementById('goal-list').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Timeline
+//////////////////////////////////////////////////////////////////
+function openMilestoneModal(id) {
+  const m = id ? state.milestones.find(x => x.id === id) : { id: uid(), when:'', what:'', desc:'', done:false };
+  openModal(`
+    <h3>${id ? 'Edit Milestone' : 'New Milestone'}</h3>
+    <div class="form-row">
+      <div><label>When</label><input id="m-when" value="${escAttr(m.when||'')}" placeholder="Spring — Grade 11" /></div>
+      <div><label>What</label><input id="m-what" value="${escAttr(m.what||'')}" /></div>
+    </div>
+    <div class="form-row single">
+      <div><label>Description</label><textarea id="m-desc">${escHtml(m.desc||'')}</textarea></div>
+    </div>
+    <div class="actions">
+      <button class="primary" onclick="saveMilestone('${m.id}', ${id?'true':'false'})">${id ? 'Save' : 'Add'}</button>
+      ${id ? `<button class="danger" onclick="deleteMilestone('${m.id}')">Delete</button>` : ''}
+      <button onclick="closeModal()">Cancel</button>
+    </div>
+  `);
+}
+function saveMilestone(id, isEdit) {
+  const data = { id, when: val('m-when'), what: val('m-what'), desc: val('m-desc') };
+  if (!data.what) return;
+  if (isEdit === true || isEdit === 'true') {
+    const i = state.milestones.findIndex(x => x.id === id);
+    state.milestones[i] = { ...state.milestones[i], ...data };
+  } else {
+    state.milestones.push({ ...data, done: false });
+  }
+  save(); closeModal(); renderAll();
+}
+function deleteMilestone(id) {
+  state.milestones = state.milestones.filter(x => x.id !== id);
+  save(); closeModal(); renderAll();
+}
+function toggleMilestone(id) {
+  const m = state.milestones.find(x => x.id === id);
+  if (m) { m.done = !m.done; save(); renderAll(); }
+}
+function resetTimelineDefaults() {
+  if (!confirm('Replace the timeline with the default Grade 11 → 12 roadmap? Your custom milestones will be lost.')) return;
+  state.milestones = defaultTimeline.map((m, i) => ({ ...m, id: 'tl-' + i }));
+  save(); renderAll();
+}
+function renderTimeline() {
+  const html = state.milestones.length ? state.milestones.map(m => `
+    <div class="milestone ${m.done?'done':''}">
+      <div style="display:flex; align-items:flex-start; gap:10px;">
+        <input type="checkbox" class="checkbox" ${m.done?'checked':''} onchange="toggleMilestone('${m.id}')" style="margin-top:4px;" />
+        <div class="grow" onclick="openMilestoneModal('${m.id}')" style="cursor:pointer">
+          <div class="when">${escHtml(m.when||'')}</div>
+          <div class="what">${escHtml(m.what)}</div>
+          ${m.desc ? `<div class="desc">${escHtml(m.desc)}</div>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">Click "Reset to default roadmap" to load the standard junior/senior timeline.</div>';
+  document.getElementById('timeline-list').innerHTML = html;
+}
+
+//////////////////////////////////////////////////////////////////
+// Dashboard
+//////////////////////////////////////////////////////////////////
+function renderDashboard() {
+  const today = new Date();
+  document.getElementById('today-date').textContent = today.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' });
+  const name = state.profile.name;
+  document.getElementById('dashboard-greeting').textContent = name ? `Hey ${name} — let's make this week count.` : `Let's make this week count.`;
+
+  document.getElementById('stat-gpa').textContent = calcGPA(true) || calcGPA(false) || '—';
+  const open = state.tasks.filter(t => !t.done);
+  document.getElementById('stat-open-tasks').textContent = open.length;
+  const inWeek = open.filter(t => {
+    const d = daysUntil(t.due);
+    return d != null && d >= 0 && d <= 7;
+  });
+  document.getElementById('stat-due-week').textContent = inWeek.length;
+  const allDeadlines = [
+    ...open.filter(t => t.due).map(t => ({ d: daysUntil(t.due), label: t.title, kind: 'task' })),
+    ...state.colleges.filter(c => c.deadline && c.status === 'considering').map(c => ({ d: daysUntil(c.deadline), label: c.name, kind: 'college' })),
+    ...state.essays.filter(e => e.due && e.status !== 'done').map(e => ({ d: daysUntil(e.due), label: e.title, kind: 'essay' })),
+  ].filter(x => x.d != null && x.d >= 0).sort((a,b) => a.d - b.d);
+  document.getElementById('stat-next-deadline').textContent = allDeadlines.length ? allDeadlines[0].d + 'd' : '—';
+
+  // Today's blocks
+  const dayIndex = (today.getDay() + 6) % 7; // Mon=0
+  const todayBlocks = state.blocks.filter(b => b.day === dayIndex).sort((a,b) => a.start.localeCompare(b.start));
+  document.getElementById('dashboard-today-blocks').innerHTML = todayBlocks.length ? todayBlocks.map(b => `
+    <div class="row">
+      <div class="grow">
+        <div class="title">${escHtml(b.title)}</div>
+        <div class="meta"><span class="pill">${b.start}–${b.end}</span> <span class="pill subj">${b.type}</span></div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">Nothing scheduled. Add blocks under Weekly Schedule.</div>';
+
+  // Top priorities — high priority + due-soon
+  const prio = open.slice().sort((a,b) => {
+    const order = { high:0, med:1, low:2 };
+    const da = daysUntil(a.due) ?? 9999;
+    const db = daysUntil(b.due) ?? 9999;
+    const score = (t, d) => (order[t.priority]||1) * 100 + Math.max(d, 0);
+    return score(a, da) - score(b, db);
+  }).slice(0, 5);
+  document.getElementById('dashboard-priorities').innerHTML = prio.length ? prio.map(t => `
+    <div class="row">
+      <input type="checkbox" class="checkbox" onchange="toggleTask('${t.id}')" />
+      <div class="grow">
+        <div class="title">${escHtml(t.title)}</div>
+        <div class="meta">
+          ${t.subject ? `<span class="pill subj">${escHtml(t.subject)}</span>` : ''}
+          <span class="pill ${t.priority||'med'}">${t.priority||'med'}</span>
+          ${t.due ? `<span class="pill ${dueClass(t.due)}">${dueLabel(t.due)}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">No open tasks. Time to plan ahead.</div>';
+
+  // Upcoming deadlines
+  document.getElementById('dashboard-deadlines').innerHTML = allDeadlines.length ? allDeadlines.slice(0, 6).map(x => `
+    <div class="row">
+      <div class="grow">
+        <div class="title">${escHtml(x.label)}</div>
+        <div class="meta"><span class="pill subj">${x.kind}</span> <span class="pill ${x.d<=2?'high':x.d<=7?'med':''}">${x.d}d</span></div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">No upcoming deadlines tracked.</div>';
+
+  // Wrestling + clubs this week
+  const upcoming = state.wrestlingMeets.filter(m => {
+    const d = daysUntil(m.date);
+    return d != null && d >= 0 && d <= 14;
+  });
+  document.getElementById('dashboard-extra').innerHTML = upcoming.length ? upcoming.map(m => `
+    <div class="row">
+      <div class="grow">
+        <div class="title">🤼 ${escHtml(m.name)}${m.opponent?` <span class="small">vs ${escHtml(m.opponent)}</span>`:''}</div>
+        <div class="meta">${m.date ? `<span class="pill">${fmtDate(m.date)}</span>` : ''} ${m.weightClass ? `<span class="pill subj">${escHtml(m.weightClass)} lb</span>` : ''}</div>
+      </div>
+    </div>
+  `).join('') : '<div class="empty">No upcoming meets in next 14 days.</div>';
+}
+
+//////////////////////////////////////////////////////////////////
+// Settings
+//////////////////////////////////////////////////////////////////
+function renderSettings() {
+  document.getElementById('settings-name').value = state.profile.name || '';
+  document.getElementById('settings-grade').value = state.profile.grade || 11;
+  document.getElementById('settings-school').value = state.profile.school || '';
+  document.getElementById('settings-grad-year').value = state.profile.gradYear || '';
+}
+function saveSettings() {
+  state.profile = {
+    name: val('settings-name'),
+    grade: parseInt(val('settings-grade'), 10),
+    school: val('settings-school'),
+    gradYear: parseInt(val('settings-grad-year'), 10),
+  };
+  save(); renderAll();
+  alert('Saved.');
+}
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `student-planner-${todayISO()}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+function importData(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const obj = JSON.parse(ev.target.result);
+      if (!obj.profile || !obj.tasks) throw new Error('Bad file');
+      if (!confirm('This replaces all current data. Continue?')) return;
+      state = obj;
+      save(); renderAll();
+      alert('Imported.');
+    } catch (err) {
+      alert('Could not read that file.');
+    }
+  };
+  reader.readAsText(file);
+}
+function resetAll() {
+  if (!confirm('Erase ALL your data? This cannot be undone.')) return;
+  if (!confirm('Really sure? All courses, tasks, colleges, etc. will be gone.')) return;
+  state = initialState();
+  save(); renderAll();
+}
+function loadSampleData() {
+  if (state.tasks.length || state.courses.length) {
+    if (!confirm('This will replace your current data with sample data. Continue?')) return;
+  }
+  state = initialState();
+  state.profile = { name: 'Alex', grade: 11, school: 'Lincoln HS', gradYear: 2028 };
+  state.courses = [
+    { id: uid(), name:'AP US History', year:11, level:'ap', grade:'A-', percent:91, credits:1, teacher:'Mrs. Patel' },
+    { id: uid(), name:'Honors Algebra II', year:11, level:'hon', grade:'B+', percent:88, credits:1, teacher:'Mr. Kim' },
+    { id: uid(), name:'AP Biology', year:11, level:'ap', grade:'B', percent:85, credits:1, teacher:'Dr. Chen' },
+    { id: uid(), name:'English 11', year:11, level:'reg', grade:'A', percent:93, credits:1, teacher:'Ms. Davis' },
+    { id: uid(), name:'Spanish III', year:11, level:'reg', grade:'A-', percent:91, credits:1, teacher:'Sr. Ramos' },
+  ];
+  state.tasks = [
+    { id: uid(), title:'APUSH chapter 14 reading', subject:'AP US History', priority:'high', due: addDays(1), notes:'pp. 312-340', done:false },
+    { id: uid(), title:'Algebra II problem set', subject:'Honors Algebra II', priority:'med', due: addDays(2), notes:'', done:false },
+    { id: uid(), title:'Bio lab report', subject:'AP Biology', priority:'high', due: addDays(4), notes:'photosynthesis lab', done:false },
+    { id: uid(), title:'Register for SAT', subject:'College', priority:'high', due: addDays(7), notes:'', done:false },
+    { id: uid(), title:'Wrestling weight check', subject:'Wrestling', priority:'med', due: addDays(0), notes:'', done:false },
+  ];
+  state.blocks = [
+    { id: uid(), title:'Period 1 — APUSH', day:0, start:'08:00', end:'08:50', type:'subject' },
+    { id: uid(), title:'Period 2 — Algebra II', day:0, start:'09:00', end:'09:50', type:'subject' },
+    { id: uid(), title:'Wrestling practice', day:0, start:'15:30', end:'17:30', type:'wrestling' },
+    { id: uid(), title:'Study block', day:0, start:'19:00', end:'21:00', type:'study' },
+    { id: uid(), title:'Wrestling practice', day:1, start:'15:30', end:'17:30', type:'wrestling' },
+    { id: uid(), title:'Debate club', day:2, start:'15:30', end:'17:00', type:'club' },
+    { id: uid(), title:'Wrestling practice', day:3, start:'15:30', end:'17:30', type:'wrestling' },
+    { id: uid(), title:'Study block', day:6, start:'10:00', end:'13:00', type:'study' },
+  ];
+  state.colleges = [
+    { id: uid(), name:'State University', tier:'safety', deadline:'2027-12-01', deadlineType:'RD', status:'considering', requirements:[
+      { name:'Common App', done:false }, { name:'Transcript', done:false }, { name:'Test scores', done:false }, { name:'Rec letter', done:false },
+    ]},
+    { id: uid(), name:'Big Ten University', tier:'target', deadline:'2027-11-01', deadlineType:'EA', status:'considering', requirements:[
+      { name:'Common App', done:false }, { name:'Supplement', done:false }, { name:'Transcript', done:false }, { name:'Test scores', done:false }, { name:'Rec letter 1', done:false }, { name:'Rec letter 2', done:false },
+    ]},
+  ];
+  state.testScores = [
+    { id: uid(), test:'PSAT', date: addDays(-30), score:'1280', breakdown:'EBRW 640 / Math 640', isOfficial:true, target:'1450' },
+  ];
+  state.recs = [
+    { id: uid(), teacher:'Mrs. Patel', subject:'AP US History', asked:false, agreed:false, submitted:false },
+    { id: uid(), teacher:'Mr. Kim', subject:'Honors Algebra II', asked:false, agreed:false, submitted:false },
+  ];
+  state.clubs = [
+    { id: uid(), name:'Wrestling Team', role:'Varsity', hoursPerWeek:12, weeksPerYear:20, sinceGrade:9, isLeadership:false, description:'Competitive wrestler — 138 lb weight class. Daily practices Nov-Mar.' },
+    { id: uid(), name:'Debate Club', role:'Member', hoursPerWeek:3, weeksPerYear:30, sinceGrade:10, isLeadership:false, description:'Compete in regional Lincoln-Douglas debate tournaments.' },
+    { id: uid(), name:'Math Tutoring (Volunteer)', role:'Tutor', hoursPerWeek:2, weeksPerYear:25, sinceGrade:10, isLeadership:false, description:'Tutor middle schoolers in pre-algebra weekly.' },
+  ];
+  state.weights = [
+    { id: uid(), date: addDays(-7), weight: 140.5, notes:'' },
+    { id: uid(), date: addDays(-3), weight: 139.2, notes:'after practice' },
+    { id: uid(), date: addDays(0), weight: 138.8, notes:'' },
+  ];
+  state.wrestlingMeets = [
+    { id: uid(), name:'Riverside Tournament', date: addDays(10), opponent:'TBD', weightClass:'138', result:'pending', score:'', notes:'Saturday all-day' },
+  ];
+  state.goals = [
+    { id: uid(), title:'Hit 3.7+ unweighted GPA this semester', timeframe:'semester', target:'3.7', why:'Junior year grades matter most for college admissions.', done:false },
+    { id: uid(), title:'Score 1450+ on SAT', timeframe:'year', target:'1450', why:'Hits target schools comfortably.', done:false },
+    { id: uid(), title:'Make varsity captain next year', timeframe:'long-term', target:'Captain G12', why:'Leadership role for college apps.', done:false },
+  ];
+  save(); renderAll();
+}
+function addDays(n) {
+  const d = new Date();
+  d.setDate(d.getDate() + n);
+  return d.toISOString().slice(0,10);
+}
+
+//////////////////////////////////////////////////////////////////
+// Helpers
+//////////////////////////////////////////////////////////////////
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function escAttr(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+//////////////////////////////////////////////////////////////////
+// Master render
+//////////////////////////////////////////////////////////////////
+function renderAll() {
+  renderDashboard();
+  renderTasks();
+  renderSchedule();
+  renderCourses();
+  renderColleges();
+  renderEssays();
+  renderTestScores();
+  renderRecs();
+  renderWrestling();
+  renderClubs();
+  renderGoals();
+  renderTimeline();
+  renderSettings();
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'n') { e.preventDefault(); openTaskModal(); }
+});
+
+renderAll();
+</script>
+</body>
+</html>
